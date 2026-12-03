@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="宸安尊護" />
+  <meta name="theme-color" content="#144533" />
+  <title>宸安尊護｜特護交班與家屬照護手帳</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --brand-dark: #144533;
+      --brand-mid: #1f5c45;
+      --brand-soft: #e7f2ed;
+      --surface-bg: #f5f7f6;
+      --card-bg: #ffffff;
+      --border-soft: #e2e8e4;
+      --text-main: #18221e;
+      --text-muted: #5e6d66;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      margin: 0;
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--surface-bg);
+      color: var(--text-main);
+      padding-bottom: 92px;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .btn-press:active {
+      transform: scale(0.98);
+    }
+    .chip-active {
+      background-color: var(--brand-dark) !important;
+      color: #ffffff !important;
+      border-color: var(--brand-dark) !important;
+    }
+  </style>
+</head>
+<body>
+  <!-- 頂部導覽列 -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-[#e2e8e4]">
+    <div class="max-w-3xl mx-auto px-3.5 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <button
+          type="button"
+          onclick="createNewShift()"
+          class="btn-press w-9 h-9 rounded-xl bg-[#144533] text-white flex items-center justify-center text-xl font-semibold shadow-sm shrink-0"
+          title="新增班別紀錄"
+        >+</button>
+        <div class="min-w-0">
+          <div class="flex items-center gap-
