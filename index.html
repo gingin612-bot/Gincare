@@ -1,0 +1,1548 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="宸安尊護手帳" />
+  <meta name="theme-color" content="#144532" />
+  <title>宸安尊護｜特護交班手帳</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* 全局字體與基礎防誤觸設定 */
+    body {
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #F6F8F7;
+      color: #1A2E26;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    /* 隱藏橫向滾動條但保留滑動功能 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* 單手快速點選膠囊按鈕動畫與狀態 */
+    .chip-btn {
+      transition: all 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+      user-select: none;
+    }
+    .chip-btn:active {
+      transform: scale(0.96);
+    }
+    .chip-selected {
+      background-color: #144532 !important;
+      color: #FFFFFF !important;
+      border-color: #144532 !important;
+      box-shadow: 0 3px 10px rgba(20, 69, 50, 0.22);
+    }
+
+    /* 安全的 iOS 底部留白 */
+    .pb-safe-bottom {
+      padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+    }
+    .bottom-bar-safe {
+      padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 1. 頂部標題列與本機儲存狀態 -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#DCE6E0] px-4 py-3 flex items-center justify-between shadow-sm">
+    <div class="flex items-center gap-2.5">
+      <button onclick="createNewBlankShift()" title="新增空白班別" class="w-9 h-9 rounded-xl bg-[#144532] text-white flex items-center justify-center shadow-sm active:scale-95 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+        </svg>
+      </button>
+      <div>
+        <h1 class="text-base font-bold text-[#144532] tracking-tight leading-tight">宸安尊護｜特護手帳</h1>
+        <p class="text-[11px] text-[#5C7267] leading-tight">床邊單手快速照護紀錄</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <!-- 儲存狀態指示燈 -->
+      <div id="saveStatusBadge" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E8F1EC] text-[#144532] text-xs font-medium">
+        <span id="saveDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        <span id="saveText">已儲存</span>
+      </div>
+      <!-- 紀錄與備份按鈕 -->
+      <button onclick="openBackupModal()" class="px-3 py-1.5 rounded-xl border border-[#C6D6CD] bg-white text-[#144532] text-xs font-semibold shadow-xs active:bg-[#E8F1EC] transition flex items-center gap-1">
+        <span>紀錄與備份</span>
+        <span id="shiftCountBadge" class="bg-[#144532] text-white text-[10px] px-1.5 py-0.2 rounded-full">1</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 備份防呆提醒橫幅（每累積5筆顯示） -->
+  <div id="backupReminderBanner" class="hidden mx-4 mt-3 bg-amber-50 border border-amber-300 rounded-2xl p-3 flex items-center justify-between gap-2 shadow-xs">
+    <div class="flex items-center gap-2 text-xs text-amber-900">
+      <span class="text-base">💡</span>
+      <span>您已累積 <strong id="reminderCountText">5</strong> 筆照護紀錄，建議匯出備份檔存至 LINE Keep 避免手機清除快取遺失資料。</span>
+    </div>
+    <button onclick="openBackupModal()" class="shrink-0 px-2.5 py-1.5 bg-amber-600 text-white text-xs font-semibold rounded-xl active:scale-95">
+      立即備份
+    </button>
+  </div>
+
+  <!-- 主內容區 -->
+  <main class="flex-1 max-w-xl w-full mx-auto px-4 pt-3 pb-safe-bottom space-y-4">
+
+    <!-- 2. 班別基本資訊卡片 -->
+    <section class="bg-white rounded-3xl shadow-sm border border-[#E0E9E4] overflow-hidden">
+      <!-- 深森林綠橫幅 -->
+      <div class="bg-[#144532] px-4 py-3.5 flex items-center justify-between text-white">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-lg font-bold tracking-wide">班別紀錄</h2>
+            <span id="headerShiftTag" class="text-[11px] bg-white/15 px-2 py-0.5 rounded-full text-emerald-100">進行中</span>
+          </div>
+          <p id="bannerDateDisplay" class="text-xs text-emerald-200 mt-0.5">2026-12-02</p>
+        </div>
+        <button onclick="confirmDeleteCurrentShift()" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-red-500/80 text-white text-xs font-medium transition active:scale-95">
+          刪除本班
+        </button>
+      </div>
+
+      <!-- 基本資料輸入表單 -->
+      <div class="p-4 space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-[#4A6156] mb-1">個案代稱 / 紀錄名稱</label>
+          <input type="text" id="patientName" placeholder="例如：林爺爺（居家特護）或 802床 王奶奶"
+            oninput="updateField('patientName', this.value)"
+            class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F6F8F7] border border-[#DCE6E0] text-sm font-medium focus:outline-none focus:border-[#144532] focus:bg-white transition" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-[#4A6156] mb-1">日期</label>
+            <input type="date" id="shiftDate"
+              onchange="updateField('shiftDate', this.value)"
+              class="w-full px-3 py-2.5 rounded-2xl bg-[#F6F8F7] border border-[#DCE6E0] text-sm font-medium focus:outline-none focus:border-[#144532] focus:bg-white transition" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#4A6156] mb-1">紀錄者（護理師）</label>
+            <input type="text" id="nurseName" placeholder="輸入姓名或代號"
+              oninput="updateField('nurseName', this.value)"
+              class="w-full px-3 py-2.5 rounded-2xl bg-[#F6F8F7] border border-[#DCE6E0] text-sm font-medium focus:outline-none focus:border-[#144532] focus:bg-white transition" />
+          </div>
+        </div>
+
+        <!-- 上班與下班時間（含單手快選） -->
+        <div class="grid grid-cols-2 gap-3 pt-1">
+          <div class="bg-[#F6F8F7] p-2.5 rounded-2xl border border-[#E3ECE7]">
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs font-semibold text-[#4A6156]">上班時間</label>
+              <div class="flex gap-1">
+                <button type="button" onclick="setQuickTime('startTime', '08:00')" class="px-1.5 py-0.5 text-[11px] rounded-md bg-white border border-[#C6D6CD] text-[#144532] font-medium active:bg-[#144532] active:text-white">08:00</button>
+                <button type="button" onclick="setQuickTime('startTime', '20:00')" class="px-1.5 py-0.5 text-[11px] rounded-md bg-white border border-[#C6D6CD] text-[#144532] font-medium active:bg-[#144532] active:text-white">20:00</button>
+                <button type="button" onclick="setQuickTime('startTime', 'NOW')" class="px-1.5 py-0.5 text-[11px] rounded-md bg-[#E8F1EC] text-[#144532] font-semibold active:bg-[#144532] active:text-white">現在</button>
+              </div>
+            </div>
+            <input type="time" id="startTime"
+              onchange="updateField('startTime', this.value)"
+              class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-[#DCE6E0] text-sm font-semibold text-[#144532] focus:outline-none focus:border-[#144532]" />
+          </div>
+
+          <div class="bg-[#F6F8F7] p-2.5 rounded-2xl border border-[#E3ECE7]">
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs font-semibold text-[#4A6156]">下班時間</label>
+              <div class="flex gap-1">
+                <button type="button" onclick="setQuickTime('endTime', '20:00')" class="px-1.5 py-0.5 text-[11px] rounded-md bg-white border border-[#C6D6CD] text-[#144532] font-medium active:bg-[#144532] active:text-white">20:00</button>
+                <button type="button" onclick="setQuickTime('endTime', '08:00')" class="px-1.5 py-0.5 text-[11px] rounded-md bg-white border border-[#C6D6CD] text-[#144532] font-medium active:bg-[#144532] active:text-white">08:00</button>
+                <button type="button" onclick="setQuickTime('endTime', 'NOW')" class="px-1.5 py-0.5 text-[11px] rounded-md bg-[#E8F1EC] text-[#144532] font-semibold active:bg-[#144532] active:text-white">現在</button>
+              </div>
+            </div>
+            <input type="time" id="endTime"
+              onchange="updateField('endTime', this.value)"
+              class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-[#DCE6E0] text-sm font-semibold text-[#144532] focus:outline-none focus:border-[#144532]" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 五大分類頁籤導覽列（橫向滑動 + 單手大按鈕） -->
+    <nav class="sticky top-[61px] z-20 bg-[#F6F8F7]/95 backdrop-blur-sm py-1.5 -mx-4 px-4">
+      <div id="tabBar" class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+        <button onclick="switchTab('vitals')" data-tab="vitals" class="tab-btn shrink-0 px-4 py-2.5 rounded-2xl text-sm font-bold transition shadow-xs bg-[#144532] text-white">
+          ❤️ 生命徵象
+        </button>
+        <button onclick="switchTab('assessment')" data-tab="assessment" class="tab-btn shrink-0 px-4 py-2.5 rounded-2xl text-sm font-bold transition bg-[#E8F1EC] text-[#144532]">
+          🩺 身體評估
+        </button>
+        <button onclick="switchTab('io')" data-tab="io" class="tab-btn shrink-0 px-4 py-2.5 rounded-2xl text-sm font-bold transition bg-[#E8F1EC] text-[#144532]">
+          💧 出入量 I/O
+        </button>
+        <button onclick="switchTab('meds')" data-tab="meds" class="tab-btn shrink-0 px-4 py-2.5 rounded-2xl text-sm font-bold transition bg-[#E8F1EC] text-[#144532]">
+          💊 藥物與管路
+        </button>
+        <button onclick="switchTab('handover')" data-tab="handover" class="tab-btn shrink-0 px-4 py-2.5 rounded-2xl text-sm font-bold transition bg-[#E8F1EC] text-[#144532]">
+          📋 交班事項
+        </button>
+      </div>
+    </nav>
+
+    <!-- 頁籤內容區 -->
+    <div id="tabPanels">
+
+      <!-- ================= 頁籤 1：個案與生命徵象 ================= -->
+      <section id="panel-vitals" class="tab-panel space-y-4">
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-[#E0E9E4] space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold text-[#144532]">生命徵象數值</h3>
+            <span id="vitalsAlertSummary" class="text-xs font-semibold text-emerald-700 bg-[#E8F1EC] px-2.5 py-1 rounded-full">
+              ✓ 數值正常範圍
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <!-- 體溫 -->
+            <div id="box-temp" class="p-3 rounded-2xl bg-[#F6F8F7] border border-[#DCE6E0] transition">
+              <div class="flex justify-between items-center mb-1">
+                <label class="text-xs font-semibold text-[#4A6156]">體溫 (°C)</label>
+                <span id="warn-temp" class="hidden text-[10px] font-bold text-red-600 bg-red-100 px-1.5 py-0.5 rounded">偏高警示</span>
+              </div>
+              <input type="number" step="0.1" inputmode="decimal" id="vitalTemp" placeholder="36.5"
+                oninput="updateVital('temp', this.value)"
+                class="w-full text-lg font-bold bg-transparent text-[#144532] focus:outline-none" />
+            </div>
+
+            <!-- 血氧 SpO2 -->
+            <div id="box-spo2" class="p-3 rounded-2xl bg-[#F6F8F7] border border-[#DCE6E0] transition">
+              <div class="flex justify-between items-center mb-1">
+                <label class="text-xs font-semibold text-[#4A6156]">血氧 SpO2 (%)</label>
+                <span id="warn-spo2" class="hidden text-[10px] font-bold text-red-600 bg-red-100 px-1.5 py-0.5 rounded">血氧偏低</span>
+              </div>
+              <input type="number" inputmode="numeric" id="vitalSpo2" placeholder="98"
+                oninput="updateVital('spo2', this.value)"
+                class="w-full text-lg font-bold bg-transparent text-[#144532] focus:outline-none" />
+            </div>
+
+            <!-- 收縮壓 / 舒張壓 -->
+            <div id="box-bp" class="col-span-2 p-3 rounded-2xl bg-[#F6F8F7] border border-[#DCE6E0] transition">
+              <div class="flex justify-between items-center mb-1">
+                <label class="text-xs font-semibold text-[#4A6156]">血壓 收縮壓 / 舒張壓 (mmHg)</label>
+                <span id="warn-bp" class="hidden text-[10px] font-bold text-red-600 bg-red-100 px-1.5 py-0.5 rounded">血壓偏高</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <input type="number" inputmode="numeric" id="vitalSbp" placeholder="120"
+                  oninput="updateVital('sbp', this.value)"
+                  class="w-full text-lg font-bold bg-white px-3 py-1.5 rounded-xl border border-[#DCE6E0] text-center text-[#144532] focus:outline-none focus:border-[#144532]" />
+                <span class="text-lg font-bold text-[#5C7267]">/</span>
+                <input type="number" inputmode="numeric" id="vitalDbp" placeholder="80"
+                  oninput="updateVital('dbp', this.value)"
+                  class="w-full text-lg font-bold bg-white px-3 py-1.5 rounded-xl border border-[#DCE6E0] text-center text-[#144532] focus:outline-none focus:border-[#144532]" />
+              </div>
+            </div>
+
+            <!-- 脈搏 -->
+            <div class="p-3 rounded-2xl bg-[#F6F8F7] border border-[#DCE6E0]">
+              <label class="block text-xs font-semibold text-[#4A6156] mb-1">脈搏 (次/分)</label>
+              <input type="number" inputmode="numeric" id="vitalHr" placeholder="76"
+                oninput="updateVital('hr', this.value)"
+                class="w-full text-lg font-bold bg-transparent text-[#144532] focus:outline-none" />
+            </div>
+
+            <!-- 呼吸 -->
+            <div class="p-3 rounded-2xl bg-[#F6F8F7] border border-[#DCE6E0]">
+              <label class="block text-xs font-semibold text-[#4A6156] mb-1">呼吸 (次/分)</label>
+              <input type="number" inputmode="numeric" id="vitalRr" placeholder="18"
+                oninput="updateVital('rr', this.value)"
+                class="w-full text-lg font-bold bg-transparent text-[#144532] focus:outline-none" />
+            </div>
+
+            <!-- 血糖 -->
+            <div class="col-span-2 p-3 rounded-2xl bg-[#F6F8F7] border border-[#DCE6E0]">
+              <label class="block text-xs font-semibold text-[#4A6156] mb-1">血糖值 (mg/dL)（選填）</label>
+              <input type="text" id="vitalGlucose" placeholder="例如：飯前 105 / 飯後 138"
+                oninput="updateVital('glucose', this.value)"
+                class="w-full text-base font-bold bg-transparent text-[#144532] focus:outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 床邊單手快速點選：生命徵象整體描述 -->
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-[#E0E9E4] space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold text-[#144532]">單手快選｜整體狀態</h3>
+            <span class="text-[11px] text-[#5C7267]">點擊即加入紀錄</span>
+          </div>
+          <div id="chips-vitalsQuick" class="flex flex-wrap gap-2.5"></div>
+        </div>
+      </section>
+
+      <!-- ================= 頁籤 2：身體評估（床邊單手快速點選） ================= -->
+      <section id="panel-assessment" class="tab-panel hidden space-y-3.5">
+        <div class="bg-[#E8F1EC] rounded-2xl px-4 py-2.5 flex items-center justify-between">
+          <span class="text-xs font-semibold text-[#144532]">👆 點選下方大按鈕即可完成評估（可複選）</span>
+          <span id="assessmentSelectedCount" class="text-xs font-bold bg-[#144532] text-white px-2 py-0.5 rounded-full">已選 0 項</span>
+        </div>
+
+        <!-- 五大系統快速點選卡片容器（由 JS 動態渲染） -->
+        <div id="assessmentGroupsContainer" class="space-y-3.5"></div>
+
+        <!-- 身體評估補充備註 -->
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-[#E0E9E4]">
+          <label class="block text-sm font-bold text-[#144532] mb-2">身體評估補充說明（選填）</label>
+          <textarea id="assessmentNote" rows="2" placeholder="若有特殊傷口變化、水腫部位或情緒細節可在此補充..."
+            oninput="updateField('assessmentNote', this.value)"
+            class="w-full p-3 rounded-2xl bg-[#F6F8F7] border border-[#DCE6E0] text-sm focus:outline-none focus:border-[#144532] focus:bg-white transition"></textarea>
+        </div>
+      </section>
+
+      <!-- ================= 頁籤 3：出入量 I/O 統計 ================= -->
+      <section id="panel-io" class="tab-panel hidden space-y-4">
+        <!-- 淨平衡總覽卡片 -->
+        <div class="bg-[#144532] text-white rounded-3xl p-4 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs text-emerald-200 font-medium">當班出入量淨平衡 (I/O Balance)</p>
+            <p id="ioBalanceDisplay" class="text-2xl font-bold mt-0.5 tracking-tight">0 ml</p>
+          </div>
+          <div class="text-right text-xs space-y-1 text-emerald-100">
+            <div>總攝入：<strong id="ioTotalInDisplay" class="text-white text-sm">0</strong> ml</div>
+            <div>總排出：<strong id="ioTotalOutDisplay" class="text-white text-sm">0</strong> ml</div>
+          </div>
+        </div>
+
+        <!-- 攝入量 Intake -->
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-[#E0E9E4] space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold text-[#144532]">🥤 總攝入量（飲水 / 進食 / 管灌）</h3>
+            <button onclick="resetIO('intake')" class="text-xs text-[#5C7267] underline px-2 py-1">歸零</button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <input type="number" inputmode="numeric" id="ioIntakeInput" value="0"
+              oninput="setIOValue('intake', this.value)"
+              class="w-full text-2xl font-bold px-4 py-3 rounded-2xl bg-[#F6F8F7] border border-[#DCE6E0] text-[#144532] focus:outline-none focus:border-[#144532]" />
+            <span class="text-base font-bold text-[#4A6156] pr-2">ml</span>
+          </div>
+
+          <!-- 單手快速累加按鈕 -->
+          <div class="grid grid-cols-4 gap-2">
+            <button type="button" onclick="addIO('intake', 100)" class="py-3 rounded-2xl bg-[#E8F1EC] text-[#144532] font-bold text-sm active:bg-[#144532] active:text-white transition shadow-2xs">+100</button>
+            <button type="button" onclick="addIO('intake', 200)" class="py-3 rounded-2xl bg-[#E8F1EC] text-[#144532] font-bold text-sm active:bg-[#144532] active:text-white transition shadow-2xs">+200</button>
+            <button type="button" onclick="addIO('intake', 250)" class="py-3 rounded-2xl bg-[#E8F1EC] text-[#144532] font-bold text-sm active:bg-[#144532] active:text-white transition shadow-2xs">+250</button>
+            <button type="button" onclick="addIO('intake', 300)" class="py-3 rounded-2xl bg-[#E8F1EC] text-[#144532] font-bold text-sm active:bg-[#144532] active:text-white transition shadow-2xs">+300</button>
+          </div>
+
+          <input type="text" id="ioIntakeNote" placeholder="攝入備註（例：三餐各半碗、管灌牛奶 250ml×3）"
+            oninput="updateField('ioIntakeNote', this.value)"
+            class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F6F8F7] border border-[#DCE6E0] text-xs focus:outline-none focus:border-[#144532]" />
+        </div>
+
+        <!-- 排出量 Output -->
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-[#E0E9E4] space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold text-[#144532]">🚽 總排出量（尿量 / 引流液）</h3>
+            <button onclick="resetIO('output')" class="text-xs text-[#5C7267] underline px-2 py-1">歸零</button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <input type="number" inputmode="numeric" id="ioOutputInput" value="0"
+              oninput="setIOValue('output', this.value)"
+              class="w-full text-2xl font-bold px-4 py-3 rounded-2xl bg-[#F6F8F7] border border-[#DCE6E0] text-[#144532] focus:outline-none focus:border-[#144532]" />
+            <span class="text-base font-bold text-[#4A6156] pr-2">ml</span>
+          </div>
+
+          <!-- 單手快速累加按鈕 -->
+          <div class="grid grid-cols-4 gap-2">
+            <button type="button" onclick="addIO('output', 100)" class="py-3 rounded-2xl bg-[#E8F1EC] text-[#144532] font-bold text-sm active:bg-[#144532] active:text-white transition shadow-2xs">+100</button>
+            <button type="button" onclick="addIO('output', 200)" class="py-3 rounded-2xl bg-[#E8F1EC] text-[#144532] font-bold text-sm active:bg-[#144532] active:text-white transition shadow-2xs">+200</button>
+            <button type="button" onclick="addIO('output', 300)" class="py-3 rounded-2xl bg-[#E8F1EC] text-[#144532] font-bold text-sm active:bg-[#144532] active:text-white transition shadow-2xs">+300</button>
+            <button type="button" onclick="addIO('output', 500)" class="py-3 rounded-2xl bg-[#E8F1EC] text-[#144532] font-bold text-sm active:bg-[#144532] active:text-white transition shadow-2xs">+500</button>
+          </div>
+
+          <input type="text" id="ioOutputNote" placeholder="排出備註（例：尿布更換 3 次、尿色淡黃清澈）"
+            oninput="updateField('ioOutputNote', this.value)"
+            class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F6F8F7] border border-[#DCE6E0] text-xs focus:outline-none focus:border-[#144532]" />
+        </div>
+      </section>
+
+      <!-- ================= 頁籤 4：藥物與管路照護 ================= -->
+      <section id="panel-meds" class="tab-panel hidden space-y-4">
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-[#E0E9E4] space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold text-[#144532]">單手快選｜用藥與管路照護</h3>
+            <span class="text-[11px] text-[#5C7267]">點擊勾選</span>
+          </div>
+          <div id="chips-medsQuick" class="flex flex-wrap gap-2.5"></div>
+        </div>
+
+        <!-- 自訂欄位區塊 -->
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-[#E0E9E4] space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold text-[#144532]">自訂照護 / 管路到期紀錄</h3>
+            <button type="button" onclick="addCustomMedField()" class="px-3 py-1.5 rounded-xl bg-[#144532] text-white text-xs font-bold active:scale-95 transition">
+              + 新增自訂欄位
+            </button>
+          </div>
+          <p class="text-xs text-[#5C7267]">可自由新增鼻胃管更換日、特殊藥物名稱或傷口敷料紀錄。</p>
+
+          <div id="customMedFieldsList" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- ================= 頁籤 5：交班事項 ================= -->
+      <section id="panel-handover" class="tab-panel hidden space-y-4">
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-[#E0E9E4] space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold text-[#144532]">單手快選｜常用交班叮嚀</h3>
+            <span class="text-[11px] text-[#5C7267]">點擊加入</span>
+          </div>
+          <div id="chips-handoverQuick" class="flex flex-wrap gap-2.5"></div>
+        </div>
+
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-[#E0E9E4] space-y-2">
+          <label class="block text-base font-bold text-[#144532]">詳細交班與家屬溝通紀錄</label>
+          <textarea id="handoverNote" rows="4" placeholder="請輸入需交接給下一班護理師或向家屬說明的重點事項..."
+            oninput="updateField('handoverNote', this.value)"
+            class="w-full p-3.5 rounded-2xl bg-[#F6F8F7] border border-[#DCE6E0] text-sm leading-relaxed focus:outline-none focus:border-[#144532] focus:bg-white transition"></textarea>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- 4. 底部固定操作列（含雙模式快速切換 + 三大主操作鈕） -->
+  <footer class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#DCE6E0] px-4 pt-2.5 bottom-bar-safe shadow-[0_-4px_20px_rgba(20,69,50,0.06)]">
+    <div class="max-w-xl mx-auto space-y-2">
+      <!-- 雙模式切換膠囊條 -->
+      <div class="flex items-center justify-between bg-[#F6F8F7] p-1 rounded-2xl border border-[#DCE6E0]">
+        <span class="text-[11px] font-semibold text-[#4A6156] pl-2.5">預設複製格式：</span>
+        <div class="flex gap-1">
+          <button id="modeBtn-family" onclick="setOutputMode('family')" class="px-3 py-1 rounded-xl text-xs font-bold transition bg-[#144532] text-white shadow-2xs">
+            🌿 家屬安心版
+          </button>
+          <button id="modeBtn-pro" onclick="setOutputMode('pro')" class="px-3 py-1 rounded-xl text-xs font-bold transition text-[#4A6156] hover:bg-white">
+            🩺 專業交班版
+          </button>
+        </div>
+      </div>
+
+      <!-- 底部三顆固定操作按鈕 -->
+      <div class="grid grid-cols-3 gap-2.5">
+        <button onclick="duplicateToNewShift()" class="py-3 px-2 rounded-2xl border border-[#C6D6CD] bg-white text-[#144532] text-xs sm:text-sm font-bold active:bg-[#E8F1EC] transition shadow-2xs">
+          複製成新班
+        </button>
+        <button onclick="openPreviewModal()" class="py-3 px-2 rounded-2xl border border-[#C6D6CD] bg-[#E8F1EC] text-[#144532] text-xs sm:text-sm font-bold active:bg-[#d5e6dc] transition shadow-2xs">
+          文字預覽
+        </button>
+        <button onclick="copyFormattedText()" class="py-3 px-2 rounded-2xl bg-[#144532] text-white text-xs sm:text-sm font-bold active:scale-[0.98] transition shadow-md flex items-center justify-center gap-1">
+          <span>複製純文字</span>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ================= 彈窗 1：雙模式文字預覽與一鍵複製 ================= -->
+  <div id="previewModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh] animate-slideUp">
+      <div class="px-5 py-4 bg-[#144532] text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold">交班文字預覽</h3>
+          <p class="text-[11px] text-emerald-200">可隨時切換家屬安心版或專業交班版</p>
+        </div>
+        <button onclick="closePreviewModal()" class="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center text-white font-bold">✕</button>
+      </div>
+
+      <!-- 彈窗內雙模式切換鈕 -->
+      <div class="p-3 bg-[#F6F8F7] border-b border-[#DCE6E0] grid grid-cols-2 gap-2">
+        <button id="modalMode-family" onclick="setOutputMode('family')" class="py-2.5 rounded-2xl text-xs font-bold transition bg-[#144532] text-white shadow-xs">
+          🌿 家屬安心版（宸安尊護專屬）
+        </button>
+        <button id="modalMode-pro" onclick="setOutputMode('pro')" class="py-2.5 rounded-2xl text-xs font-bold transition bg-white text-[#144532] border border-[#C6D6CD]">
+          🩺 專業交班版（護理同業）
+        </button>
+      </div>
+
+      <!-- 預覽文字框（可手動微調後複製） -->
+      <div class="p-4 flex-1 overflow-y-auto">
+        <textarea id="previewTextArea" rows="13"
+          class="w-full p-3.5 rounded-2xl bg-[#F6F8F7] border border-[#DCE6E0] text-sm text-[#1A2E26] leading-relaxed focus:outline-none focus:border-[#144532]"></textarea>
+      </div>
+
+      <div class="p-4 border-t border-[#DCE6E0] bg-white grid grid-cols-2 gap-3 bottom-bar-safe">
+        <button onclick="closePreviewModal()" class="py-3 rounded-2xl border border-[#C6D6CD] text-[#4A6156] text-sm font-bold">
+          返回編輯
+        </button>
+        <button onclick="copyFromPreviewModal()" class="py-3 rounded-2xl bg-[#144532] text-white text-sm font-bold shadow-md active:scale-95 transition">
+          一鍵複製貼上 LINE
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 彈窗 2：紀錄切換與 JSON 備份還原 ================= -->
+  <div id="backupModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+      <div class="px-5 py-4 bg-[#144532] text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold">歷史班別與資料備份</h3>
+          <p class="text-[11px] text-emerald-200">資料自動儲存於手機本機，建議每 5 筆匯出備份</p>
+        </div>
+        <button onclick="closeBackupModal()" class="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center text-white font-bold">✕</button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-4 flex-1">
+        <!-- 匯出與匯入備份操作 -->
+        <div class="bg-[#E8F1EC] rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-[#144532]">🔒 本機資料安全防呆備份</span>
+            <span id="modalTotalShifts" class="text-xs font-semibold text-[#144532]">共 1 筆紀錄</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="exportBackupJSON()" class="py-2.5 px-3 rounded-xl bg-[#144532] text-white text-xs font-bold shadow-xs active:scale-95 transition">
+              📥 匯出 JSON 備份檔
+            </button>
+            <label class="py-2.5 px-3 rounded-xl bg-white border border-[#144532] text-[#144532] text-xs font-bold text-center cursor-pointer active:scale-95 transition">
+              📤 匯入還原備份
+              <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- 歷史班別列表 -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h4 class="text-xs font-bold text-[#4A6156]">點擊切換班別紀錄</h4>
+            <button onclick="createNewBlankShift(); closeBackupModal();" class="text-xs font-bold text-[#144532] underline">+ 新增空白班別</button>
+          </div>
+          <div id="shiftHistoryList" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 自訂確認對話框（取代 confirm/alert） ================= -->
+  <div id="customDialog" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl space-y-4 text-center">
+      <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto text-xl font-bold">!</div>
+      <div>
+        <h3 id="dialogTitle" class="text-base font-bold text-[#1A2E26]">確定刪除本班紀錄？</h3>
+        <p id="dialogMessage" class="text-xs text-[#5C7267] mt-1">刪除後將無法復原此班別的資料。</p>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button onclick="closeCustomDialog()" class="py-2.5 rounded-2xl border border-[#DCE6E0] text-xs font-bold text-[#4A6156]">取消</button>
+        <button id="dialogConfirmBtn" class="py-2.5 rounded-2xl bg-red-600 text-white text-xs font-bold shadow-xs">確定刪除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 綠色成功提示 Toast ================= -->
+  <div id="toastNotification" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden pointer-events-none transition-all duration-200">
+    <div class="bg-[#144532] text-white px-4 py-2.5 rounded-2xl shadow-xl border border-emerald-400/30 flex items-center gap-2 text-xs font-bold whitespace-nowrap">
+      <span class="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[11px]">✓</span>
+      <span id="toastMessage">已複製【家屬安心版】內容，可直接貼上 LINE！</span>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. 預設資料庫與快速點選選項設定
+       ========================================================================== */
+    const STORAGE_KEY = 'chenan_care_shifts_v1';
+    const ACTIVE_ID_KEY = 'chenan_care_active_id_v1';
+    const MODE_KEY = 'chenan_care_output_mode_v1';
+
+    // 床邊單手快選選項定義
+    const QUICK_OPTIONS = {
+      vitalsQuick: [
+        '生命徵象平穩',
+        '無發燒畏寒',
+        '呼吸順暢無喘',
+        '末梢循環溫暖',
+        '個案主訴舒適'
+      ],
+      assessmentGroups: [
+        {
+          id: 'consciousness',
+          title: '🧠 意識與情緒',
+          items: ['清醒對答切題', '嗜睡但可喚醒', '精神尚可', '略顯疲倦', '夜間安穩入睡', '偶有躁動不安']
+        },
+        {
+          id: 'respiratory',
+          title: '🫁 呼吸與痰液',
+          items: ['呼吸平順', '偶有咳嗽', '痰音明顯', '已協助拍背抽痰', '使用氧氣支持']
+        },
+        {
+          id: 'nutrition',
+          title: '🥣 進食與消化',
+          items: ['進食狀況良好', '胃口一般', '管灌順利無反抽', '飲水補充充足', '腹部柔軟無脹氣']
+        },
+        {
+          id: 'elimination',
+          title: '🚽 排泄狀況',
+          items: ['小便順暢顏色清澈', '尿量正常', '已解成型軟便', '解少量糊便', '今日尚未解便']
+        },
+        {
+          id: 'skin',
+          title: '🛏️ 皮膚與活動',
+          items: ['全身皮膚完整無紅腫', '每2小時定時翻身擺位', '骨突處加強減壓照護', '已完成擦澡與口腔清潔', '協助床邊坐起/肢體活動']
+        }
+      ],
+      medsQuick: [
+        '三餐飯前/飯後常規用藥已協助服用',
+        '睡前藥物已服用',
+        '服藥後無不適反應',
+        '鼻胃管固定良好且通暢',
+        '導尿管固定良好無滲漏',
+        '傷口敷料乾燥清潔'
+      ],
+      handoverQuick: [
+        '持續觀察生命徵象與血氧',
+        '注意翻身擺位與皮膚完整',
+        '鼓勵適量補充水分',
+        '家屬今日已探視並溝通照護狀況',
+        '明日需留意回診/檢驗時間'
+      ]
+    };
+
+    // 應用程式狀態
+    let shifts = [];
+    let activeShiftId = null;
+    let outputMode = 'family'; // 'family' | 'pro'
+
+    /* ==========================================================================
+       2. 初始化與資料結構建立
+       ========================================================================== */
+    function getTodayDateString() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function createEmptyShiftObject(template = null) {
+      return {
+        id: 'shift_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        patientName: template ? template.patientName : '',
+        shiftDate: getTodayDateString(),
+        nurseName: template ? template.nurseName : '',
+        startTime: template ? template.startTime : '08:00',
+        endTime: template ? template.endTime : '20:00',
+        vitals: {
+          temp: '',
+          spo2: '',
+          sbp: '',
+          dbp: '',
+          hr: '',
+          rr: '',
+          glucose: ''
+        },
+        vitalsQuick: [],
+        assessment: {
+          consciousness: [],
+          respiratory: [],
+          nutrition: [],
+          elimination: [],
+          skin: []
+        },
+        assessmentNote: '',
+        io: {
+          intake: 0,
+          output: 0,
+          intakeNote: '',
+          outputNote: ''
+        },
+        medsQuick: [],
+        customMeds: template && template.customMeds
+          ? template.customMeds.map(item => ({ label: item.label, value: '' }))
+          : [],
+        handoverQuick: [],
+        handoverNote: '',
+        updatedAt: Date.now()
+      };
+    }
+
+    function initApp() {
+      try {
+        const savedShifts = localStorage.getItem(STORAGE_KEY);
+        const savedActiveId = localStorage.getItem(ACTIVE_ID_KEY);
+        const savedMode = localStorage.getItem(MODE_KEY);
+
+        if (savedMode === 'family' || savedMode === 'pro') {
+          outputMode = savedMode;
+        }
+
+        if (savedShifts) {
+          shifts = JSON.parse(savedShifts);
+        }
+
+        if (!Array.isArray(shifts) || shifts.length === 0) {
+          const initialShift = createEmptyShiftObject();
+          shifts = [initialShift];
+          activeShiftId = initialShift.id;
+          saveToLocalStorage(false);
+        } else {
+          activeShiftId = shifts.some(s => s.id === savedActiveId) ? savedActiveId : shifts[0].id;
+        }
+      } catch (e) {
+        console.error('讀取本機儲存失敗:', e);
+        const fallback = createEmptyShiftObject();
+        shifts = [fallback];
+        activeShiftId = fallback.id;
+      }
+
+      renderStaticChipContainers();
+      renderCurrentShift();
+      updateModeButtonsUI();
+      checkBackupReminder();
+    }
+
+    function getCurrentShift() {
+      return shifts.find(s => s.id === activeShiftId) || shifts[0];
+    }
+
+    function saveToLocalStorage(showSavingPulse = true) {
+      try {
+        const current = getCurrentShift();
+        if (current) current.updatedAt = Date.now();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(shifts));
+        localStorage.setItem(ACTIVE_ID_KEY, activeShiftId);
+        localStorage.setItem(MODE_KEY, outputMode);
+
+        if (showSavingPulse) {
+          const saveText = document.getElementById('saveText');
+          const saveDot = document.getElementById('saveDot');
+          saveText.textContent = '儲存中...';
+          saveDot.classList.replace('bg-emerald-500', 'bg-amber-400');
+          setTimeout(() => {
+            saveText.textContent = '已儲存';
+            saveDot.classList.replace('bg-amber-400', 'bg-emerald-500');
+          }, 300);
+        }
+        updateShiftBadges();
+      } catch (e) {
+        console.error('儲存資料失敗:', e);
+        showToast('⚠️ 瀏覽器儲存空間已滿，請立即匯出備份');
+      }
+    }
+
+    function updateShiftBadges() {
+      document.getElementById('shiftCountBadge').textContent = shifts.length;
+      document.getElementById('modalTotalShifts').textContent = `共 ${shifts.length} 筆紀錄`;
+    }
+
+    function checkBackupReminder() {
+      const banner = document.getElementById('backupReminderBanner');
+      if (shifts.length > 0 && shifts.length % 5 === 0) {
+        document.getElementById('reminderCountText').textContent = shifts.length;
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    /* ==========================================================================
+       3. 渲染畫面與單手快速點選按鈕
+       ========================================================================== */
+    function renderStaticChipContainers() {
+      // 1. 生命徵象快速點選
+      const vitalsContainer = document.getElementById('chips-vitalsQuick');
+      vitalsContainer.innerHTML = QUICK_OPTIONS.vitalsQuick.map(text => `
+        <button type="button" data-chip-group="vitalsQuick" data-chip-val="${text}"
+          onclick="toggleSimpleChip('vitalsQuick', '${text}')"
+          class="chip-btn px-4 py-2.5 rounded-2xl border border-[#C6D6CD] bg-[#F6F8F7] text-[#144532] text-sm font-medium">
+          ${text}
+        </button>
+      `).join('');
+
+      // 2. 身體評估五大分組
+      const assessContainer = document.getElementById('assessmentGroupsContainer');
+      assessContainer.innerHTML = QUICK_OPTIONS.assessmentGroups.map(group => `
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-[#E0E9E4] space-y-2.5">
+          <h4 class="text-sm font-bold text-[#144532]">${group.title}</h4>
+          <div class="flex flex-wrap gap-2">
+            ${group.items.map(item => `
+              <button type="button" data-assess-cat="${group.id}" data-chip-val="${item}"
+                onclick="toggleAssessmentChip('${group.id}', '${item}')"
+                class="chip-btn px-3.5 py-2.5 rounded-2xl border border-[#C6D6CD] bg-[#F6F8F7] text-[#144532] text-sm font-medium">
+                ${item}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      // 3. 藥物與管路快速點選
+      const medsContainer = document.getElementById('chips-medsQuick');
+      medsContainer.innerHTML = QUICK_OPTIONS.medsQuick.map(text => `
+        <button type="button" data-chip-group="medsQuick" data-chip-val="${text}"
+          onclick="toggleSimpleChip('medsQuick', '${text}')"
+          class="chip-btn px-4 py-2.5 rounded-2xl border border-[#C6D6CD] bg-[#F6F8F7] text-[#144532] text-sm font-medium text-left">
+          ${text}
+        </button>
+      `).join('');
+
+      // 4. 交班事項快速點選
+      const handoverContainer = document.getElementById('chips-handoverQuick');
+      handoverContainer.innerHTML = QUICK_OPTIONS.handoverQuick.map(text => `
+        <button type="button" data-chip-group="handoverQuick" data-chip-val="${text}"
+          onclick="toggleSimpleChip('handoverQuick', '${text}')"
+          class="chip-btn px-4 py-2.5 rounded-2xl border border-[#C6D6CD] bg-[#F6F8F7] text-[#144532] text-sm font-medium text-left">
+          ${text}
+        </button>
+      `).join('');
+    }
+
+    function renderCurrentShift() {
+      const s = getCurrentShift();
+      if (!s) return;
+
+      // 基本資訊
+      document.getElementById('bannerDateDisplay').textContent = s.shiftDate || getTodayDateString();
+      document.getElementById('patientName').value = s.patientName || '';
+      document.getElementById('shiftDate').value = s.shiftDate || getTodayDateString();
+      document.getElementById('nurseName').value = s.nurseName || '';
+      document.getElementById('startTime').value = s.startTime || '';
+      document.getElementById('endTime').value = s.endTime || '';
+
+      // 生命徵象數值
+      document.getElementById('vitalTemp').value = s.vitals.temp || '';
+      document.getElementById('vitalSpo2').value = s.vitals.spo2 || '';
+      document.getElementById('vitalSbp').value = s.vitals.sbp || '';
+      document.getElementById('vitalDbp').value = s.vitals.dbp || '';
+      document.getElementById('vitalHr').value = s.vitals.hr || '';
+      document.getElementById('vitalRr').value = s.vitals.rr || '';
+      document.getElementById('vitalGlucose').value = s.vitals.glucose || '';
+      evaluateVitalsWarnings();
+
+      // 單選/複選膠囊高亮狀態同步
+      syncChipHighlights();
+
+      // 身體評估備註
+      document.getElementById('assessmentNote').value = s.assessmentNote || '';
+
+      // 出入量 I/O
+      document.getElementById('ioIntakeInput').value = s.io.intake || 0;
+      document.getElementById('ioOutputInput').value = s.io.output || 0;
+      document.getElementById('ioIntakeNote').value = s.io.intakeNote || '';
+      document.getElementById('ioOutputNote').value = s.io.outputNote || '';
+      updateIODisplay();
+
+      // 自訂藥物/管路欄位
+      renderCustomMedFields();
+
+      // 交班備註
+      document.getElementById('handoverNote').value = s.handoverNote || '';
+
+      updateShiftBadges();
+    }
+
+    function syncChipHighlights() {
+      const s = getCurrentShift();
+      // 一般群組
+      ['vitalsQuick', 'medsQuick', 'handoverQuick'].forEach(groupKey => {
+        const selectedArr = s[groupKey] || [];
+        document.querySelectorAll(`[data-chip-group="${groupKey}"]`).forEach(btn => {
+          const val = btn.getAttribute('data-chip-val');
+          if (selectedArr.includes(val)) {
+            btn.classList.add('chip-selected');
+          } else {
+            btn.classList.remove('chip-selected');
+          }
+        });
+      });
+
+      // 身體評估分組
+      let totalAssessCount = 0;
+      QUICK_OPTIONS.assessmentGroups.forEach(group => {
+        const selectedArr = (s.assessment && s.assessment[group.id]) || [];
+        totalAssessCount += selectedArr.length;
+        document.querySelectorAll(`[data-assess-cat="${group.id}"]`).forEach(btn => {
+          const val = btn.getAttribute('data-chip-val');
+          if (selectedArr.includes(val)) {
+            btn.classList.add('chip-selected');
+          } else {
+            btn.classList.remove('chip-selected');
+          }
+        });
+      });
+      document.getElementById('assessmentSelectedCount').textContent = `已選 ${totalAssessCount} 項`;
+    }
+
+    /* ==========================================================================
+       4. 表單互動與單手快速操作邏輯
+       ========================================================================== */
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.add('hidden'));
+      document.getElementById(`panel-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        if (btn.getAttribute('data-tab') === tabName) {
+          btn.classList.remove('bg-[#E8F1EC]', 'text-[#144532]');
+          btn.classList.add('bg-[#144532]', 'text-white', 'shadow-xs');
+        } else {
+          btn.classList.remove('bg-[#144532]', 'text-white', 'shadow-xs');
+          btn.classList.add('bg-[#E8F1EC]', 'text-[#144532]');
+        }
+      });
+    }
+
+    function updateField(field, value) {
+      const s = getCurrentShift();
+      if (field === 'ioIntakeNote') {
+        s.io.intakeNote = value;
+      } else if (field === 'ioOutputNote') {
+        s.io.outputNote = value;
+      } else {
+        s[field] = value;
+      }
+      if (field === 'shiftDate') {
+        document.getElementById('bannerDateDisplay').textContent = value;
+      }
+      saveToLocalStorage();
+    }
+
+    function setQuickTime(field, modeOrTime) {
+      let timeStr = modeOrTime;
+      if (modeOrTime === 'NOW') {
+        const now = new Date();
+        timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      }
+      document.getElementById(field).value = timeStr;
+      updateField(field, timeStr);
+    }
+
+    function updateVital(key, value) {
+      const s = getCurrentShift();
+      s.vitals[key] = value;
+      evaluateVitalsWarnings();
+      saveToLocalStorage();
+    }
+
+    // 自動生命徵象異常檢測
+    function evaluateVitalsWarnings() {
+      const s = getCurrentShift();
+      const temp = parseFloat(s.vitals.temp);
+      const spo2 = parseFloat(s.vitals.spo2);
+      const sbp = parseFloat(s.vitals.sbp);
+
+      let hasWarning = false;
+
+      // 體溫 >= 37.5
+      const warnTemp = document.getElementById('warn-temp');
+      const boxTemp = document.getElementById('box-temp');
+      if (!isNaN(temp) && temp >= 37.5) {
+        warnTemp.classList.remove('hidden');
+        boxTemp.classList.add('border-red-400', 'bg-red-50/60');
+        hasWarning = true;
+      } else {
+        warnTemp.classList.add('hidden');
+        boxTemp.classList.remove('border-red-400', 'bg-red-50/60');
+      }
+
+      // 血氧 < 92
+      const warnSpo2 = document.getElementById('warn-spo2');
+      const boxSpo2 = document.getElementById('box-spo2');
+      if (!isNaN(spo2) && spo2 < 92) {
+        warnSpo2.classList.remove('hidden');
+        boxSpo2.classList.add('border-red-400', 'bg-red-50/60');
+        hasWarning = true;
+      } else {
+        warnSpo2.classList.add('hidden');
+        boxSpo2.classList.remove('border-red-400', 'bg-red-50/60');
+      }
+
+      // 收縮壓 > 160
+      const warnBp = document.getElementById('warn-bp');
+      const boxBp = document.getElementById('box-bp');
+      if (!isNaN(sbp) && sbp > 160) {
+        warnBp.classList.remove('hidden');
+        boxBp.classList.add('border-red-400', 'bg-red-50/60');
+        hasWarning = true;
+      } else {
+        warnBp.classList.add('hidden');
+        boxBp.classList.remove('border-red-400', 'bg-red-50/60');
+      }
+
+      const summary = document.getElementById('vitalsAlertSummary');
+      if (hasWarning) {
+        summary.textContent = '⚠️ 請留意異常數值';
+        summary.className = 'text-xs font-bold text-red-700 bg-red-100 px-2.5 py-1 rounded-full';
+      } else {
+        summary.textContent = '✓ 數值正常範圍';
+        summary.className = 'text-xs font-semibold text-emerald-700 bg-[#E8F1EC] px-2.5 py-1 rounded-full';
+      }
+    }
+
+    function toggleSimpleChip(groupKey, val) {
+      const s = getCurrentShift();
+      if (!Array.isArray(s[groupKey])) s[groupKey] = [];
+      const idx = s[groupKey].indexOf(val);
+      if (idx > -1) {
+        s[groupKey].splice(idx, 1);
+      } else {
+        s[groupKey].push(val);
+      }
+      syncChipHighlights();
+      saveToLocalStorage();
+    }
+
+    function toggleAssessmentChip(catId, val) {
+      const s = getCurrentShift();
+      if (!s.assessment) s.assessment = {};
+      if (!Array.isArray(s.assessment[catId])) s.assessment[catId] = [];
+      const idx = s.assessment[catId].indexOf(val);
+      if (idx > -1) {
+        s.assessment[catId].splice(idx, 1);
+      } else {
+        s.assessment[catId].push(val);
+      }
+      syncChipHighlights();
+      saveToLocalStorage();
+    }
+
+    // 出入量 I/O 操作
+    function addIO(type, delta) {
+      const s = getCurrentShift();
+      const currentVal = parseInt(s.io[type], 10) || 0;
+      s.io[type] = Math.max(0, currentVal + delta);
+      document.getElementById(type === 'intake' ? 'ioIntakeInput' : 'ioOutputInput').value = s.io[type];
+      updateIODisplay();
+      saveToLocalStorage();
+    }
+
+    function setIOValue(type, rawVal) {
+      const s = getCurrentShift();
+      s.io[type] = Math.max(0, parseInt(rawVal, 10) || 0);
+      updateIODisplay();
+      saveToLocalStorage();
+    }
+
+    function resetIO(type) {
+      const s = getCurrentShift();
+      s.io[type] = 0;
+      document.getElementById(type === 'intake' ? 'ioIntakeInput' : 'ioOutputInput').value = 0;
+      updateIODisplay();
+      saveToLocalStorage();
+    }
+
+    function updateIODisplay() {
+      const s = getCurrentShift();
+      const intake = parseInt(s.io.intake, 10) || 0;
+      const output = parseInt(s.io.output, 10) || 0;
+      const diff = intake - output;
+      const sign = diff > 0 ? '+' : '';
+
+      document.getElementById('ioTotalInDisplay').textContent = intake;
+      document.getElementById('ioTotalOutDisplay').textContent = output;
+      document.getElementById('ioBalanceDisplay').textContent = `${sign}${diff} ml`;
+    }
+
+    // 自訂藥物與管路欄位
+    function renderCustomMedFields() {
+      const s = getCurrentShift();
+      const container = document.getElementById('customMedFieldsList');
+      if (!s.customMeds || s.customMeds.length === 0) {
+        container.innerHTML = `<div class="text-center py-3 text-xs text-[#889E93] bg-[#F6F8F7] rounded-2xl">尚未新增自訂欄位</div>`;
+        return;
+      }
+
+      container.innerHTML = s.customMeds.map((item, idx) => `
+        <div class="p-3 rounded-2xl bg-[#F6F8F7] border border-[#DCE6E0] space-y-2">
+          <div class="flex items-center gap-2">
+            <input type="text" value="${escapeHtml(item.label)}" placeholder="項目名稱（例：鼻胃管更換日）"
+              oninput="updateCustomMed(${idx}, 'label', this.value)"
+              class="flex-1 px-2.5 py-1.5 rounded-xl bg-white border border-[#DCE6E0] text-xs font-bold text-[#144532] focus:outline-none focus:border-[#144532]" />
+            <button type="button" onclick="removeCustomMedField(${idx})" class="px-2 py-1 text-xs text-red-500 font-bold">刪除</button>
+          </div>
+          <input type="text" value="${escapeHtml(item.value)}" placeholder="填寫內容或狀態（例：12/15 到期，目前固定良好）"
+            oninput="updateCustomMed(${idx}, 'value', this.value)"
+            class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-[#DCE6E0] text-xs text-[#1A2E26] focus:outline-none focus:border-[#144532]" />
+        </div>
+      `).join('');
+    }
+
+    function addCustomMedField() {
+      const s = getCurrentShift();
+      if (!Array.isArray(s.customMeds)) s.customMeds = [];
+      s.customMeds.push({ label: '', value: '' });
+      renderCustomMedFields();
+      saveToLocalStorage();
+    }
+
+    function updateCustomMed(index, key, val) {
+      const s = getCurrentShift();
+      if (s.customMeds && s.customMeds[index]) {
+        s.customMeds[index][key] = val;
+        saveToLocalStorage();
+      }
+    }
+
+    function removeCustomMedField(index) {
+      const s = getCurrentShift();
+      s.customMeds.splice(index, 1);
+      renderCustomMedFields();
+      saveToLocalStorage();
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    /* ==========================================================================
+       5. 雙模式文字生成引擎（🌿 家屬安心版 vs 🩺 專業交班版）
+       ========================================================================== */
+    function setOutputMode(mode) {
+      outputMode = mode;
+      saveToLocalStorage(false);
+      updateModeButtonsUI();
+
+      // 若預覽視窗開啟中，即時刷新文字
+      if (!document.getElementById('previewModal').classList.contains('hidden')) {
+        document.getElementById('previewTextArea').value = generateFormattedText(outputMode);
+      }
+    }
+
+    function updateModeButtonsUI() {
+      const fFooter = document.getElementById('modeBtn-family');
+      const pFooter = document.getElementById('modeBtn-pro');
+      const fModal = document.getElementById('modalMode-family');
+      const pModal = document.getElementById('modalMode-pro');
+
+      if (outputMode === 'family') {
+        fFooter.className = 'px-3 py-1 rounded-xl text-xs font-bold transition bg-[#144532] text-white shadow-2xs';
+        pFooter.className = 'px-3 py-1 rounded-xl text-xs font-bold transition text-[#4A6156] hover:bg-white';
+
+        fModal.className = 'py-2.5 rounded-2xl text-xs font-bold transition bg-[#144532] text-white shadow-xs';
+        pModal.className = 'py-2.5 rounded-2xl text-xs font-bold transition bg-white text-[#144532] border border-[#C6D6CD]';
+      } else {
+        pFooter.className = 'px-3 py-1 rounded-xl text-xs font-bold transition bg-[#144532] text-white shadow-2xs';
+        fFooter.className = 'px-3 py-1 rounded-xl text-xs font-bold transition text-[#4A6156] hover:bg-white';
+
+        pModal.className = 'py-2.5 rounded-2xl text-xs font-bold transition bg-[#144532] text-white shadow-xs';
+        fModal.className = 'py-2.5 rounded-2xl text-xs font-bold transition bg-white text-[#144532] border border-[#C6D6CD]';
+      }
+    }
+
+    function generateFormattedText(mode) {
+      const s = getCurrentShift();
+      const patient = s.patientName.trim() || '長輩';
+      const dateStr = s.shiftDate || getTodayDateString();
+      const timeRange = (s.startTime || s.endTime) ? `${s.startTime || '--:--'} ~ ${s.endTime || '--:--'}` : '當班時段';
+      const nurse = s.nurseName.trim();
+
+      const v = s.vitals || {};
+      const temp = parseFloat(v.temp);
+      const spo2 = parseFloat(v.spo2);
+      const sbp = parseFloat(v.sbp);
+      const isVitalsNormal = (isNaN(temp) || temp < 37.5) && (isNaN(spo2) || spo2 >= 92) && (isNaN(sbp) || sbp <= 160);
+
+      // 整理身體評估文字
+      const assessLines = [];
+      QUICK_OPTIONS.assessmentGroups.forEach(g => {
+        const picked = (s.assessment && s.assessment[g.id]) || [];
+        if (picked.length > 0) {
+          assessLines.push({ title: g.title.replace(/^[^\s]+\s/, ''), items: picked });
+        }
+      });
+
+      const intake = parseInt(s.io.intake, 10) || 0;
+      const output = parseInt(s.io.output, 10) || 0;
+      const diff = intake - output;
+
+      // -------------------- 模式一：🌿 家屬安心版（宸安尊護專屬） --------------------
+      if (mode === 'family') {
+        let lines = [];
+        lines.push(`【宸安尊護｜每日照護安心回報】`);
+        lines.push(`🌿 照護對象：${patient}`);
+        lines.push(`📅 照護日期：${dateStr}（${timeRange}）`);
+        if (nurse) lines.push(`👩‍⚕️ 專屬特護：${nurse}`);
+        lines.push(`────────────────────`);
+
+        // 1. 生命徵象（家屬易懂版）
+        let vitalParts = [];
+        if (v.temp) vitalParts.push(`體溫 ${v.temp}°C`);
+        if (v.sbp && v.dbp) vitalParts.push(`血壓 ${v.sbp}/${v.dbp} mmHg`);
+        if (v.hr) vitalParts.push(`脈搏 ${v.hr}次/分`);
+        if (v.spo2) vitalParts.push(`血氧 ${v.spo2}%`);
+        if (v.glucose) vitalParts.push(`血糖 ${v.glucose}`);
+
+        lines.push(`❤️ 【生命徵象與精神】`);
+        if (vitalParts.length > 0) {
+          const statusTag = isVitalsNormal ? '（整體數值穩定，請家屬放心）' : '（持續密切觀察數值變化中）';
+          lines.push(`・測量數值：${vitalParts.join('、')}${statusTag}`);
+        }
+        if (s.vitalsQuick && s.vitalsQuick.length > 0) {
+          lines.push(`・整體觀察：${s.vitalsQuick.join('、')}。`);
+        }
+        if (vitalParts.length === 0 && (!s.vitalsQuick || s.vitalsQuick.length === 0)) {
+          lines.push(`・當班生命徵象平穩，持續溫柔陪伴照護中。`);
+        }
+
+        // 2. 飲食與排泄
+        lines.push(`\n🥣 【進食飲水與排泄】`);
+        const nutritionPicked = (s.assessment && s.assessment.nutrition) || [];
+        const elimPicked = (s.assessment && s.assessment.elimination) || [];
+        if (nutritionPicked.length > 0) {
+          lines.push(`・飲食消化：${nutritionPicked.join('、')}。`);
+        }
+        if (intake > 0 || s.io.intakeNote) {
+          lines.push(`・水分/營養攝取：約 ${intake} ml${s.io.intakeNote ? `（${s.io.intakeNote}）` : ''}`);
+        }
+        if (elimPicked.length > 0) {
+          lines.push(`・排泄狀況：${elimPicked.join('、')}。`);
+        }
+        if (output > 0 || s.io.outputNote) {
+          lines.push(`・排尿/排出紀錄：約 ${output} ml${s.io.outputNote ? `（${s.io.outputNote}）` : ''}`);
+        }
+        if (nutritionPicked.length === 0 && elimPicked.length === 0 && intake === 0 && output === 0) {
+          lines.push(`・進食與排泄皆正常協助照護。`);
+        }
+
+        // 3. 身體舒適與皮膚清潔
+        const otherAssess = [
+          ...((s.assessment && s.assessment.consciousness) || []),
+          ...((s.assessment && s.assessment.respiratory) || []),
+          ...((s.assessment && s.assessment.skin) || [])
+        ];
+        if (otherAssess.length > 0 || s.assessmentNote.trim()) {
+          lines.push(`\n🛏️ 【身體舒適與日常照護】`);
+          if (otherAssess.length > 0) {
+            lines.push(`・照護重點：${otherAssess.join('、')}。`);
+          }
+          if (s.assessmentNote.trim()) {
+            lines.push(`・貼心補充：${s.assessmentNote.trim()}`);
+          }
+        }
+
+        // 4. 用藥與管路安心確認
+        const validCustomMeds = (s.customMeds || []).filter(m => m.label.trim() || m.value.trim());
+        if ((s.medsQuick && s.medsQuick.length > 0) || validCustomMeds.length > 0) {
+          lines.push(`\n💊 【用藥與安全照護】`);
+          if (s.medsQuick && s.medsQuick.length > 0) {
+            lines.push(`・執行項目：${s.medsQuick.join('、')}。`);
+          }
+          validCustomMeds.forEach(m => {
+            lines.push(`・${m.label || '照護項目'}：${m.value}`);
+          });
+        }
+
+        // 5. 交班與家屬叮嚀
+        if ((s.handoverQuick && s.handoverQuick.length > 0) || s.handoverNote.trim()) {
+          lines.push(`\n📋 【後續照護與溫馨提醒】`);
+          if (s.handoverQuick && s.handoverQuick.length > 0) {
+            lines.push(`・${s.handoverQuick.join('、')}。`);
+          }
+          if (s.handoverNote.trim()) {
+            lines.push(`・${s.handoverNote.trim()}`);
+          }
+        }
+
+        lines.push(`────────────────────`);
+        lines.push(`✨ 宸安尊護用心守護${patient}的每一刻，若有需要隨時與我們聯繫！`);
+        return lines.join('\n');
+      }
+
+      // -------------------- 模式二：🩺 專業交班版（護理同業詳細格式） --------------------
+      let proLines = [];
+      proLines.push(`【特護專業交班紀錄】`);
+      proLines.push(`個案：${s.patientName.trim() || '未填寫'} ｜ 日期：${dateStr}`);
+      proLines.push(`班別時段：${timeRange}${nurse ? ` ｜ 紀錄者：${nurse}` : ''}`);
+      proLines.push(`==============================`);
+
+      // 1. Vital Signs
+      proLines.push(`[1. 生命徵象 Vital Signs]`);
+      let vsArr = [];
+      if (v.temp) vsArr.push(`T: ${v.temp}°C${temp >= 37.5 ? '(!)' : ''}`);
+      if (v.hr) vsArr.push(`P: ${v.hr} bpm`);
+      if (v.rr) vsArr.push(`R: ${v.rr} /min`);
+      if (v.sbp || v.dbp) vsArr.push(`BP: ${v.sbp || '-'}/${v.dbp || '-'} mmHg${sbp > 160 ? '(!)' : ''}`);
+      if (v.spo2) vsArr.push(`SpO2: ${v.spo2}%${spo2 < 92 ? '(!)' : ''}`);
+      if (v.glucose) vsArr.push(`Sugar: ${v.glucose}`);
+      proLines.push(vsArr.length > 0 ? vsArr.join(' | ') : '未輸入數值');
+      if (s.vitalsQuick && s.vitalsQuick.length > 0) {
+        proLines.push(`狀態：${s.vitalsQuick.join('、')}`);
+      }
+
+      // 2. I/O Balance
+      proLines.push(`\n[2. 出入量統計 I/O Balance]`);
+      proLines.push(`總攝入 (I)：${intake} ml ${s.io.intakeNote ? `(${s.io.intakeNote})` : ''}`);
+      proLines.push(`總排出 (O)：${output} ml ${s.io.outputNote ? `(${s.io.outputNote})` : ''}`);
+      proLines.push(`淨平衡 (Net)：${diff > 0 ? '+' : ''}${diff} ml`);
+
+      // 3. 身體評估
+      proLines.push(`\n[3. 系統性身體評估]`);
+      if (assessLines.length > 0) {
+        assessLines.forEach(item => {
+          proLines.push(`- ${item.title}：${item.items.join('、')}`);
+        });
+      } else {
+        proLines.push(`- 無特別勾選項目`);
+      }
+      if (s.assessmentNote.trim()) {
+        proLines.push(`- 補充備註：${s.assessmentNote.trim()}`);
+      }
+
+      // 4. 藥物與管路
+      proLines.push(`\n[4. 藥物與管路照護]`);
+      const validMeds = (s.customMeds || []).filter(m => m.label.trim() || m.value.trim());
+      if (s.medsQuick && s.medsQuick.length > 0) {
+        proLines.push(`- 常規執行：${s.medsQuick.join('、')}`);
+      }
+      if (validMeds.length > 0) {
+        validMeds.forEach(m => proLines.push(`- ${m.label || '自訂項目'}：${m.value}`));
+      }
+      if ((!s.medsQuick || s.medsQuick.length === 0) && validMeds.length === 0) {
+        proLines.push(`- 無特殊用藥/管路異常`);
+      }
+
+      // 5. 交班事項
+      proLines.push(`\n[5. 待追蹤交班事項]`);
+      if (s.handoverQuick && s.handoverQuick.length > 0) {
+        proLines.push(`- 重點提醒：${s.handoverQuick.join('、')}`);
+      }
+      if (s.handoverNote.trim()) {
+        proLines.push(`- 詳細交班：${s.handoverNote.trim()}`);
+      }
+      if ((!s.handoverQuick || s.handoverQuick.length === 0) && !s.handoverNote.trim()) {
+        proLines.push(`- 班內狀況穩定，持續常規照護`);
+      }
+
+      return proLines.join('\n');
+    }
+
+    /* ==========================================================================
+       6. 複製純文字（雙重備援確保 iOS / iFrame 100% 成功）與彈窗控制
+       ========================================================================== */
+    function copyTextToClipboard(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast(successMsg);
+        }).catch(() => {
+          fallbackCopyText(text, successMsg);
+        });
+      } else {
+        fallbackCopyText(text, successMsg);
+      }
+    }
+
+    function fallbackCopyText(text, successMsg) {
+      const textArea = document.createElement('textarea');
+      textArea.value = text;
+      textArea.style.position = 'fixed';
+      textArea.style.top = '0';
+      textArea.style.left = '0';
+      textArea.style.opacity = '0';
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (err) {
+        showToast('請點擊「文字預覽」手動全選複製');
+      }
+      document.body.removeChild(textArea);
+    }
+
+    function copyFormattedText() {
+      const text = generateFormattedText(outputMode);
+      const modeLabel = outputMode === 'family' ? '【家屬安心版】' : '【專業交班版】';
+      copyTextToClipboard(text, `已複製${modeLabel}內容，可直接貼上 LINE！`);
+    }
+
+    function openPreviewModal() {
+      document.getElementById('previewTextArea').value = generateFormattedText(outputMode);
+      updateModeButtonsUI();
+      document.getElementById('previewModal').classList.remove('hidden');
+    }
+
+    function closePreviewModal() {
+      document.getElementById('previewModal').classList.add('hidden');
+    }
+
+    function copyFromPreviewModal() {
+      const editedText = document.getElementById('previewTextArea').value;
+      const modeLabel = outputMode === 'family' ? '【家屬安心版】' : '【專業交班版】';
+      copyTextToClipboard(editedText, `已複製${modeLabel}內容，可直接貼上 LINE！`);
+      closePreviewModal();
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toastNotification');
+      document.getElementById('toastMessage').textContent = msg;
+      toast.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2800);
+    }
+
+    /* ==========================================================================
+       7. 班別管理（複製成新班、新增空白班、刪除本班、JSON 備份與還原）
+       ========================================================================== */
+    function duplicateToNewShift() {
+      const current = getCurrentShift();
+      const newShift = createEmptyShiftObject(current);
+      shifts.unshift(newShift);
+      activeShiftId = newShift.id;
+      saveToLocalStorage();
+      renderCurrentShift();
+      checkBackupReminder();
+      showToast('已複製個案基本設定並建立今日新班！');
+    }
+
+    function createNewBlankShift() {
+      const blank = createEmptyShiftObject();
+      shifts.unshift(blank);
+      activeShiftId = blank.id;
+      saveToLocalStorage();
+      renderCurrentShift();
+      checkBackupReminder();
+      showToast('已建立全新空白班別紀錄');
+    }
+
+    function confirmDeleteCurrentShift() {
+      const dialog = document.getElementById('customDialog');
+      const confirmBtn = document.getElementById('dialogConfirmBtn');
+      document.getElementById('dialogTitle').textContent = '確定刪除本班紀錄？';
+      document.getElementById('dialogMessage').textContent =
+        shifts.length <= 1
+          ? '這是最後一筆紀錄，刪除後將自動為您建立一筆空白新班。'
+          : '刪除後將無法復原此班別的照護紀錄。';
+
+      confirmBtn.onclick = () => {
+        deleteCurrentShift();
+        closeCustomDialog();
+      };
+      dialog.classList.remove('hidden');
+    }
+
+    function closeCustomDialog() {
+      document.getElementById('customDialog').classList.add('hidden');
+    }
+
+    function deleteCurrentShift() {
+      shifts = shifts.filter(s => s.id !== activeShiftId);
+      if (shifts.length === 0) {
+        const fresh = createEmptyShiftObject();
+        shifts = [fresh];
+      }
+      activeShiftId = shifts[0].id;
+      saveToLocalStorage();
+      renderCurrentShift();
+      checkBackupReminder();
+      showToast('已刪除該筆班別紀錄');
+    }
+
+    function openBackupModal() {
+      renderShiftHistoryList();
+      document.getElementById('backupModal').classList.remove('hidden');
+    }
+
+    function closeBackupModal() {
+      document.getElementById('backupModal').classList.add('hidden');
+    }
+
+    function renderShiftHistoryList() {
+      const listContainer = document.getElementById('shiftHistoryList');
+      listContainer.innerHTML = shifts.map(s => {
+        const isCurrent = s.id === activeShiftId;
+        const title = s.patientName.trim() || '未命名個案';
+        const timeInfo = `${s.shiftDate || ''} ${s.startTime ? `(${s.startTime}~${s.endTime || ''})` : ''}`;
+        return `
+          <div onclick="switchToShift('${s.id}')"
+            class="p-3 rounded-2xl border cursor-pointer transition flex items-center justify-between ${
+              isCurrent ? 'bg-[#E8F1EC] border-[#144532]' : 'bg-[#F6F8F7] border-[#DCE6E0] hover:bg-white'
+            }">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-bold text-[#144532]">${escapeHtml(title)}</span>
+                ${isCurrent ? '<span class="text-[10px] bg-[#144532] text-white px-2 py-0.5 rounded-full">目前編輯中</span>' : ''}
+              </div>
+              <p class="text-xs text-[#5C7267] mt-0.5">${escapeHtml(timeInfo)} ${s.nurseName ? `・${escapeHtml(s.nurseName)}` : ''}</p>
+            </div>
+            <span class="text-xs font-bold text-[#144532]">開啟 ›</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function switchToShift(id) {
+      activeShiftId = id;
+      saveToLocalStorage(false);
+      renderCurrentShift();
+      closeBackupModal();
+      showToast('已切換班別紀錄');
+    }
+
+    function exportBackupJSON() {
+      try {
+        const backupPayload = {
+          app: '宸安尊護｜特護交班手帳',
+          exportedAt: new Date().toISOString(),
+          shifts: shifts
+        };
+        const dataStr = JSON.stringify(backupPayload, null, 2);
+        const blob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `宸安尊護備份_${getTodayDateString()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        document.getElementById('backupReminderBanner').classList.add('hidden');
+        showToast('已匯出備份檔！建議傳送到 LINE Keep 保存');
+      } catch (e) {
+        showToast('匯出失敗，請重試');
+      }
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const importedShifts = Array.isArray(parsed) ? parsed : parsed.shifts;
+          if (!Array.isArray(importedShifts) || importedShifts.length === 0) {
+            showToast('備份檔格式不符或無資料');
+            return;
+          }
+          // 合併並依 ID 去重
+          const existingIds = new Set(shifts.map(s => s.id));
+          let addedCount = 0;
+          importedShifts.forEach(item => {
+            if (item && item.id && !existingIds.has(item.id)) {
+              shifts.push(item);
+              addedCount++;
+            }
+          });
+          activeShiftId = shifts[0].id;
+          saveToLocalStorage();
+          renderCurrentShift();
+          renderShiftHistoryList();
+          showToast(`成功匯入還原 ${addedCount} 筆班別紀錄！`);
+        } catch (err) {
+          showToast('讀取備份檔案失敗，請確認檔案正確');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    // 啟動應用程式
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
