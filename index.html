@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="宸安尊護" />
+  <title>宸安尊護｜特護交班手帳</title>
+  <style>
+    :root {
+      --primary: #14453d;
+      --primary-mid: #1f5c52;
+      --primary-light: #e8f1ef;
+      --family: #8c5332;
+      --family-light: #faf0ea;
+      --bg: #f4f6f5;
+      --card: #ffffff;
+      --text: #1c2524;
+      --muted: #647471;
+      --border: #dce3e1;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 88px;
+    }
+    .topbar {
+      background: var(--card);
+      padding: 12px 14px 10px;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .topbar-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .app-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .app-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 20px;
+    }
+    .app-name {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.2;
+    }
+    .app-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .save-status {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .btn-outline {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mode-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #edf1f0;
+      padding: 3px;
+      border-radius: 11px;
+      gap: 4px;
+    }
+    .mode-tab {
+      border: none;
+      padding: 9px 6px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--muted);
+      background: transparent;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+    .mode-tab.active.clinical {
+      background: var(--primary);
+      color: #fff;
+    }
+    .mode-tab.active.family {
+      background: var(--family);
+      color: #fff;
+    }
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 12px 14px;
+    }
+    .shift-banner {
+      background: var(--primary);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    body.family-mode .shift-banner {
+      background: var(--family);
+    }
+    .shift-banner h2 {
+      margin: 0 0 4px;
+      font-size: 18px;
+      font-weight: 800;
+    }
+    .shift-banner p {
+      margin: 0;
+      font-size: 13px;
+      opacity: 0.88;
+    }
+    .btn-ghost-light {
+      border: 1px solid rgba(255,255,255,0.35);
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .nav-scroll {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+      scrollbar-width: none;
+    }
+    .nav-scroll::-webkit-scrollbar { display: none; }
+    .nav-pill {
+      flex: 0 0 auto;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .nav-pill.active {
+      background: var(--primary-light);
+      color: var(--primary);
+      border-color: #c6dbd6;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .section-title {
+      font-size: 17px;
+      font-weight: 800;
+      margin: 0;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 11px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 15px;
+      background: #f9fbfa;
+      color: var(--text);
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #fff;
+    }
+    .quick-insert-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+    .qi-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 9px 6px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+    .qi-btn:active {
+      background: var(--primary-light);
+      border-color: var(--primary);
+    }
+    .tap-box {
+      background: #f6f9f8;
+      border: 1px solid #d5e3df;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .tap-step {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--primary);
+      margin: 8px 0 6px;
+    }
+    .chip-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 8px 11px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+    }
+    .chip.selected {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      font-weight: 700;
+    }
+    .btn-add-rec {
+      width: 100%;
+      margin-top: 10px;
+      padding: 11px;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .log-item {
+      border-left: 3px solid var(--primary);
+      background: #f9fbfa;
+      padding: 9px 11px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+    body.family-mode .log-item {
+      border-left-color: var(--family);
+      background: #fdf9f7;
+    }
+    .log-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    .log-body {
+      font-size: 14px;
+      line-height: 1.5;
+      font-weight: 600;
+    }
+    .family-notice {
+      background: var(--family-light);
+      border: 1px solid #e7cfc0;
+      color: var(--family);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+    .hidden { display: none !important; }
+    .bottom-dock {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      padding: 9px 12px calc(9px + env(safe-area-inset-bottom));
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.2fr;
+      gap: 8px;
+      z-index: 50;
+    }
+    .dock-btn {
+      padding: 11px 6px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+    }
+    .dock-btn.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    body.family-mode .dock-btn.primary {
+      background: var(--family);
+      border-color: var(--family);
+    }
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      display: flex;
+      align-items: flex-end;
+      z-index: 80;
+    }
+    .modal-sheet {
+      background: #fff;
+      width: 100%;
+      max-width: 600px;
+      margin: 0 auto;
+      border-radius: 18px 18px 0 0;
+      padding: 16px;
+      max-height: 80vh;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .preview-pre {
+      background: #f4f6f5;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      overflow-y: auto;
+      margin: 0;
+    }
+    .toast {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(20, 37, 36, 0.92);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      z-index: 99;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-row">
+    <div class="app-brand">
+      <div class="app-icon">宸</div>
+      <div>
+        <div class="app-name">宸安尊護｜特護手帳</div>
+        <div class="app-sub">單手快點・交班／家屬雙模式</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="save-status" id="saveStatus">已儲存</span>
+      <button class="btn-outline" onclick="openPreview()">文字預覽</button>
+    </div>
+  </div>
+  <div class="mode-bar">
+    <button class="mode-tab active clinical" id="tabClinical" onclick="switchMode('clinical')">🩺 交班版（完整專業）</button>
+    <button class="mode-tab family" id="tabFamily" onclick="switchMode('family')">🏡 家屬版（安心摘要）</button>
+  </div>
+</div>
+
+<div class="container">
+  <div class="shift-banner">
+    <div>
+      <h2>班別紀錄</h2>
+      <p id="bannerDate">2026-12-04</p>
+    </div>
+    <button class="btn-ghost-light" onclick="clearShiftLogs()">清空本班紀錄</button>
+  </div>
+
+  <div id="familyView" class="hidden">
+    <div class="family-notice">
+      🏡 已切換為「家屬版」：系統已自動排除專業檢驗、生命徵象數值、用藥與醫療交班項目，僅呈現長輩日常照護與安心動態。
+    </div>
+    <div class="card">
+      <div class="section-header">
+        <h3 class="section-title">今日照護安心動態</h3>
+        <span id="familyLogCount" style="font-size:12px; color:var(--muted);">0 筆</span>
+      </div>
+      <div id="familyLogList"></div>
+    </div>
+  </div>
+
+  <div id="clinicalView">
+    <div class="nav-scroll">
+      <button class="nav-pill active" data-page="pageBasic" onclick="switchPage('pageBasic', this)">個案資料</button>
+      <button class="nav-pill" data-page="pageRecords" onclick="switchPage('pageRecords', this)">護理紀錄 ⚡</button>
+      <button class="nav-pill" data-page="pageVitals" onclick="switchPage('pageVitals', this)">生命徵象類</button>
+      <button class="nav-pill" data-page="pageHandover" onclick="switchPage('pageHandover', this)">交班</button>
+      <button class="nav-pill" data-page="pageAssess" onclick="switchPage('pageAssess', this)">身體評估</button>
+      <button class="nav-pill" data-page="pageMeds" onclick="switchPage('pageMeds', this)">藥物</button>
+    </div>
+
+    <div class="page-panel" id="pageBasic">
+      <div class="card">
+        <div class="section-header"><h3 class="section-title">個案資料</h3></div>
+        <div style="margin-bottom:10px;">
+          <label>個案代稱 / 紀錄名稱</label>
+          <input type="text" id="clientName" placeholder="例：王爺爺" oninput="persist()" />
+        </div>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div>
+            <label>日期</label>
+            <input type="date" id="shiftDate" onchange="persist()" />
+          </div>
+          <div>
+            <label>紀錄者</label>
+            <input type="text" id="nurseName" placeholder="特別護理師" oninput="persist()" />
+          </div>
+        </div>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div>
+            <label>上班時間</label>
+            <input type="time" id="startTime" value="08:00" onchange="persist()" />
+          </div>
+          <div>
+            <label>下班時間</label>
+            <input type="time" id="endTime" value="20:00" onchange="persist()" />
+          </div>
+        </div>
+        <div>
+          <label>基本資料與照護重點（管路／過敏／禁忌）</label>
+          <textarea id="basicNote" rows="3" placeholder="輸入個案慣用側、飲食質地、管路或注意事項..." oninput="persist()"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="page-panel hidden" id="pageRecords">
+      <div class="card">
+        <div class="section-header">
+          <h3 class="section-title">⚡ 單手快點（時間＋狀況＋反應）</h3>
+          <button class="btn-outline" onclick="setNowTime()">現在時間</button>
+        </div>
+
+        <div class="tap-box">
+          <div class="tap-step" style="margin-top:0;">1. 時間</div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <input type="time" id="recTime" style="max-width:135px; font-weight:800;" />
+            <span class="chip" onclick="shiftRecTime(-15)">-15分</span>
+            <span class="chip" onclick="shiftRecTime(-5)">-5分</span>
+            <span class="chip" onclick="setNowTime()">現在</span>
+          </div>
+
+          <div class="tap-step">2. 狀況（單手點選）</div>
+          <div class="chip-wrap" id="condChips"></div>
+
+          <div class="tap-step">3. 處置與反應（單手點選）</div>
+          <div class="chip-wrap" id="respChips"></div>
+
+          <div style="margin-top:8px;">
+            <input type="text" id="recExtra" placeholder="補充短句（可不填，例：飲水 200ml）" />
+          </div>
+
+          <button class="btn-add-rec" onclick="addQuickLog()">＋ 加入護理紀錄</button>
+        </div>
+
+        <div class="section-header" style="margin-top:14px;">
+          <h3 class="section-title">今日時序紀錄</h3>
+          <span id="clinicalLogCount" style="font-size:12px; color:var(--muted);">0 筆</span>
+        </div>
+        <div id="clinicalLogList"></div>
+      </div>
+    </div>
+
+    <div class="page-panel hidden" id="pageVitals">
+      <div class="card">
+        <div class="section-header"><h3 class="section-title">生命徵象、血糖與 I/O</h3></div>
+        <div class="grid-3" style="margin-bottom:10px;">
+          <div><label>血壓 BP</label><input type="text" id="vBp" placeholder="122/74" oninput="persist()" /></div>
+          <div><label>脈搏 HR</label><input type="text" id="vHr" placeholder="72" oninput="persist()" /></div>
+          <div><label>血氧 SpO2</label><input type="text" id="vSpo2" placeholder="98%" oninput="persist()" /></div>
+        </div>
+        <div class="grid-3" style="margin-bottom:10px;">
+          <div><label>體溫 Temp</label><input type="text" id="vTemp" placeholder="36.5°C" oninput="persist()" /></div>
+          <div><label>血糖 BS</label><input type="text" id="vBs" placeholder="AC 106" oninput="persist()" /></div>
+          <div><label>體重 BW</label><input type="text" id="vBw" placeholder="58.5 kg" oninput="persist()" /></div>
+        </div>
+        <div class="grid-2">
+          <div><label>出入量 I / O</label><input type="text" id="vIo" placeholder="進 1350 / 出 1100" oninput="persist()" /></div>
+          <div><label>睡眠時數</label><input type="text" id="vSleep" placeholder="夜眠約 6.5 小時" oninput="persist()" /></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page-panel hidden" id="pageHandover">
+      <div class="card">
+        <div class="section-header"><h3 class="section-title">⭐ 重點交班</h3></div>
+        <div class="quick-insert-grid">
+          <button class="qi-btn" onclick="insertTag('handoverNote', 'today')">今天日期</button>
+          <button class="qi-btn" onclick="insertTag('handoverNote', 'now')">現在時間</button>
+          <button class="qi-btn" onclick="insertTag('handoverNote', 'meds')">帶入藥物</button>
+          <button class="qi-btn" onclick="insertTag('handoverNote', 'bs')">帶入血糖</button>
+          <button class="qi-btn" onclick="insertTag('handoverNote', 'vitals')">帶入生命徵象</button>
+          <button class="qi-btn" onclick="insertTag('handoverNote', 'bw')">帶入體重</button>
+          <button class="qi-btn" onclick="insertTag('handoverNote', 'io')">帶入 I/O</button>
+          <button class="qi-btn" onclick="insertTag('handoverNote', 'sleep')">帶入睡眠</button>
+        </div>
+        <label>交班內容（專業檢驗與下班次提醒，家屬版自動排除）</label>
+        <textarea id="handoverNote" rows="5" placeholder="點上方按鈕一鍵帶入數據，或輸入檢驗報告與交接重點..." oninput="persist()"></textarea>
+      </div>
+    </div>
+
+    <div class="page-panel hidden" id="pageAssess">
+      <div class="card">
+        <div class="section-header"><h3 class="section-title">身體評估</h3></div>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div>
+            <label>意識狀態</label>
+            <select id="aConscious" onchange="persist()">
+              <option value="清醒配合">清醒配合</option>
+              <option value="嗜睡可喚醒">嗜睡可喚醒</option>
+              <option value="意識混亂需安撫">意識混亂需安撫</option>
+            </select>
+          </div>
+          <div>
+            <label>呼吸與痰音</label>
+            <select id="aResp" onchange="persist()">
+              <option value="平順無明顯痰音">平順無明顯痰音</option>
+              <option value="偶有痰音需拍背">偶有痰音需拍背</option>
+              <option value="使用氧氣支持">使用氧氣支持</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label>皮膚完整性 / 管路 / 排泄評估</label>
+          <textarea id="assessNote" rows="4" placeholder="紀錄骨突處皮膚狀況、水腫程度、排便次數與性狀..." oninput="persist()"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="page-panel hidden" id="pageMeds">
+      <div class="card">
+        <div class="section-header"><h3 class="section-title">用藥清單與備註（家屬版自動排除）</h3></div>
+        <textarea id="medsNote" rows="6" placeholder="輸入早/午/晚/睡前用藥重點或 PRN 用藥情況..." oninput="persist()"></textarea>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="bottom-dock">
+  <button class="dock-btn" onclick="cloneToNewShift()">複製成新班</button>
+  <button class="dock-btn" onclick="openPreview()">文字預覽</button>
+  <button class="dock-btn primary" id="copyMainBtn" onclick="copyCurrentReport()">複製交班純文字</button>
+</div>
+
+<div class="modal-bg hidden" id="previewModal" onclick="closePreview(event)">
+  <div class="modal-sheet" onclick="event.stopPropagation()">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong id="previewTitle" style="font-size:16px;">文字預覽</strong>
+      <button class="btn-outline" onclick="document.getElementById('previewModal').classList.add('hidden')">關閉</button>
+    </div>
+    <pre class="preview-pre" id="previewText"></pre>
+    <button class="btn-add-rec" onclick="copyCurrentReport()">一鍵複製全文</button>
+  </div>
+</div>
+
+<div class="toast" id="toast">已複製</div>
+
+<script>
+  const CONDITIONS = [
+    { label: "定時翻身拍背", family: "協助定時翻身與背部舒緩拍擊", clinicalOnly: false },
+    { label: "進食/飲水", family: "協助進食與補充水分", clinicalOnly: false },
+    { label: "口腔/身體清潔", family: "完成口腔清潔與身體擦拭照護", clinicalOnly: false },
+    { label: "床邊/肢體活動", family: "協助床邊活動與關節伸展", clinicalOnly: false },
+    { label: "如廁/更換尿布", family: "協助如廁與清潔更換，保持乾爽", clinicalOnly: false },
+    { label: "按時協助服藥", family: "依時間協助日常照護與休養", clinicalOnly: false },
+    { label: "痰音較明顯加強拍背", family: "呼吸稍有痰音，已加強拍背與姿勢調整", clinicalOnly: false },
+    { label: "安穩睡眠休息", family: "目前安穩休息睡眠中", clinicalOnly: false },
+    { label: "量測生命徵象/血糖", family: "", clinicalOnly: true },
+    { label: "管路/傷口檢視護理", family: "", clinicalOnly: true }
+  ];
+
+  const RESPONSES = [
+    { label: "配合度佳、無不適", family: "過程配合度佳，無任何不適" },
+    { label: "進食/飲水順利", family: "進食與飲水狀況順利" },
+    { label: "呼吸平順安穩", family: "呼吸節律平順安穩" },
+    { label: "皮膚完整無紅腫", family: "皮膚狀況良好完整" },
+    { label: "情緒平靜放鬆", family: "神情放鬆、情緒平靜" },
+    { label: "已安穩入睡", family: "隨後已安穩入睡休息" },
+    { label: "持續在旁觀察", family: "持續在旁陪伴觀察中" }
+  ];
+
+  const STORAGE_KEY = "chenan_gincare_v3";
+  let currentMode = "clinical";
+  let selCond = null;
+  let selResp = null;
+
+  let data = {
+    clientName: "",
+    shiftDate: "",
+    nurseName: "程瑩甄",
+    startTime: "08:00",
+    endTime: "20:00",
+    basicNote: "",
+    vBp: "", vHr: "", vSpo2: "", vTemp: "", vBs: "", vBw: "", vIo: "", vSleep: "",
+    handoverNote: "",
+    aConscious: "清醒配合",
+    aResp: "平順無明顯痰音",
+    assessNote: "",
+    medsNote: "",
+    logs: []
+  };
+
+  function init() {
+    const today = new Date();
+    const isoDate = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}-${String(today.getDate()).padStart(2,"0")}`;
+    data.shiftDate = isoDate;
+
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      try { data = { ...data, ...JSON.parse(raw) }; } catch (e) {}
+    }
+
+    const fields = ["clientName","shiftDate","nurseName","startTime","endTime","basicNote","vBp","vHr","vSpo2","vTemp","vBs","vBw","vIo","vSleep","handoverNote","aConscious","aResp","assessNote","medsNote"];
+    fields.forEach(id => {
+      const el = document.getElementById(id);
+      if (el && data[id] !== undefined) el.value = data[id];
+    });
+    document.getElementById("bannerDate").textContent = data.shiftDate || isoDate;
+
+    setNowTime();
+    renderChips();
+    renderLogs();
+  }
+
+  function persist() {
+    const fields = ["clientName","shiftDate","nurseName","startTime","endTime","basicNote","vBp","vHr","vSpo2","vTemp","vBs","vBw","vIo","vSleep","handoverNote","aConscious","aResp","assessNote","medsNote"];
+    fields.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) data[id] = el.value;
+    });
+    document.getElementById("bannerDate").textContent = data.shiftDate;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    const st = document.getElementById("saveStatus");
+    st.textContent = "儲存中...";
+    setTimeout(() => { st.textContent = "已儲存"; }, 300);
+  }
+
+  function switchMode(mode) {
+    currentMode = mode;
+    const isFam = mode === "family";
+    document.body.classList.toggle("family-mode", isFam);
+    document.getElementById("tabClinical").classList.toggle("active", !isFam);
+    document.getElementById("tabFamily").classList.toggle("active", isFam);
+    document.getElementById("clinicalView").classList.toggle("hidden", isFam);
+    document.getElementById("familyView").classList.toggle("hidden", !isFam);
+    document.getElementById("copyMainBtn").textContent = isFam ? "複製家屬安心報" : "複製交班純文字";
+    renderLogs();
+  }
+
+  function switchPage(pageId, btn) {
+    document.querySelectorAll(".page-panel").forEach(p => p.classList.add("hidden"));
+    document.getElementById(pageId).classList.remove("hidden");
+    document.querySelectorAll(".nav-pill").forEach(n => n.classList.remove("active"));
+    btn.classList.add("active");
+  }
+
+  function setNowTime() {
+    const d = new Date();
+    document.getElementById("recTime").value = `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+  }
+
+  function shiftRecTime(mins) {
+    const val = document.getElementById("recTime").value;
+    if (!val) return setNowTime();
+    const [h, m] = val.split(":").map(Number);
+    const d = new Date();
+    d.setHours(h, m + mins, 0, 0);
+    document.getElementById("recTime").value = `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+  }
+
+  function renderChips() {
+    document.getElementById("condChips").innerHTML = CONDITIONS.map((c, i) =>
+      `<span class="chip ${selCond === i ? "selected" : ""}" onclick="toggleCond(${i})">${c.label}</span>`
+    ).join("");
+    document.getElementById("respChips").innerHTML = RESPONSES.map((r, i) =>
+      `<span class="chip ${selResp === i ? "selected" : ""}" onclick="toggleResp(${i})">${r.label}</span>`
+    ).join("");
+  }
+
+  function toggleCond(i) { selCond = selCond === i ? null : i; renderChips(); }
+  function toggleResp(i) { selResp = selResp === i ? null : i; renderChips(); }
+
+  function addQuickLog() {
+    const time = document.getElementById("recTime").value || "00:00";
+    const c = selCond !== null ? CONDITIONS[selCond] : null;
+    const r = selResp !== null ? RESPONSES[selResp] : null;
+    const extra = document.getElementById("recExtra").value.trim();
+
+    if (!c && !r && !extra) {
+      toast("請先點選狀況或反應");
+      return;
+    }
+
+    const clinicalText = [c?.label, r?.label, extra].filter(Boolean).join("，") + "。";
+    const familyText = c?.clinicalOnly
+      ? ""
+      : [c?.family, r?.family, extra].filter(Boolean).join("，") + "。";
+
+    data.logs.unshift({
+      id: Date.now(),
+      time,
+      clinicalText,
+      familyText,
+      clinicalOnly: Boolean(c?.clinicalOnly)
+    });
+    data.logs.sort((a, b) => b.time.localeCompare(a.time));
+
+    selCond = null;
+    selResp = null;
+    document.getElementById("recExtra").value = "";
+    renderChips();
+    persist();
+    renderLogs();
+    toast("已加入紀錄");
+  }
+
+  function removeLog(id) {
+    data.logs = data.logs.filter(x => x.id !== id);
+    persist();
+    renderLogs();
+    toast("已刪除");
+  }
+
+  function renderLogs() {
+    const
